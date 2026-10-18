@@ -1,5 +1,5 @@
 {
-    "total_citations": 394,
+    "total_citations": 396,
     "h_index": 10,
     "i10_index": 10,
     "citations_per_year": {
@@ -11,11 +11,11 @@
         "2023": 63,
         "2024": 68,
         "2025": 84,
-        "2026": 102
+        "2026": 104
     },
     "h_index_recent": 10,
     "i10_index_recent": 10,
     "recent_start_year": 2021,
     "current_year": 2026,
-    "last_updated": "2026-10-11 03:58 UTC"
+    "last_updated": "2026-10-18 03:59 UTC"
 }
