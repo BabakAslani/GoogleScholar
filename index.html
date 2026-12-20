@@ -76,7 +76,7 @@
     <tr>
       <th></th>
       <th>All</th>
-      <th>Since 2021</th>
+      <th id="recentYearHeader">Since --</th>
     </tr>
     <tr>
       <td>Citations</td>
@@ -99,49 +99,93 @@
 </div>
 
 <script>
+
+  <script>
 async function renderScholarChart() {
+
+    // ---- Fetch Google Scholar statistics ----
     const url = 'scholar_stats.json?cache=' + new Date().getTime();
+
     let data;
+
     try {
         const resp = await fetch(url);
+
+        if (!resp.ok) {
+            throw new Error(`HTTP error: ${resp.status}`);
+        }
+
         data = await resp.json();
+
     } catch (e) {
         console.error('Failed to fetch scholar_stats.json:', e);
         return;
     }
 
     // ---- Rolling time windows ----
-    const currentYear = new Date().getFullYear();
-    const recentStart5 = currentYear - 5;   // last 5 years including current
-    const recentStart8 = currentYear - 8;   // last 8 years including current
+    const currentYear = Number(
+        data.current_year ?? new Date().getFullYear()
+    );
 
-    // Sort years from JSON
+    const recentStart5 = Number(
+        data.recent_start_year ?? (currentYear - 5)
+    );
+
+    const recentStart8 = currentYear - 8;
+
+    // ---- Automatically update table heading ----
+    document.getElementById('recentYearHeader').textContent =
+        `Since ${recentStart5}`;
+
+    // ---- Sort years from JSON ----
     const allYears = Object.keys(data.citations_per_year || {})
-                          .map(y => Number(y))
-                          .sort((a,b)=>a-b);
+        .map(y => Number(y))
+        .sort((a, b) => a - b);
 
-    // Take only last 8 years for chart
-    const chartYears = allYears.filter(y => y >= recentStart8);
-    const chartCitations = chartYears.map(y => Number(data.citations_per_year[y] || 0));
+    // ---- Select years for the chart ----
+    const chartYears = allYears.filter(
+        y => y >= recentStart8
+    );
 
-    // Compute citation sums for table
-    const totalCitationsAll = data.total_citations ?? allYears.reduce((s,y)=>s + Number(data.citations_per_year[y]||0), 0);
-    const totalCitations5   = allYears.filter(y => y >= recentStart5)
-                                     .reduce((s,y)=>s + Number(data.citations_per_year[y]||0), 0);
+    const chartCitations = chartYears.map(
+        y => Number(data.citations_per_year[y] || 0)
+    );
 
-    // Update stats table
-    document.getElementById('citationsAll').textContent = totalCitationsAll;
-    document.getElementById('citations2020').textContent = totalCitations5; // now means "since 5 years ago"
-    document.getElementById('hindexAll').textContent = data.h_index ?? '--';
-    document.getElementById('hindex2020').textContent = data.h_index_recent ?? '--';
-    document.getElementById('i10All').textContent = data.i10_index ?? '--';
-    document.getElementById('i10_2020').textContent = data.i10_index_recent ?? '--';
-    document.getElementById('lastUpdated').textContent = "Last updated: " + (data.last_updated || "--");
+    // ---- Retrieve official Google Scholar citation totals ----
+    const totalCitationsAll = data.total_citations ?? '--';
 
-    // Render chart
-    const ctx = document.getElementById('citationsChart').getContext('2d');
+    const totalCitations5 = data.citations_recent ?? '--';
+
+    // ---- Update statistics table ----
+    document.getElementById('citationsAll').textContent =
+        totalCitationsAll;
+
+    document.getElementById('citations2020').textContent =
+        totalCitations5;
+
+    document.getElementById('hindexAll').textContent =
+        data.h_index ?? '--';
+
+    document.getElementById('hindex2020').textContent =
+        data.h_index_recent ?? '--';
+
+    document.getElementById('i10All').textContent =
+        data.i10_index ?? '--';
+
+    document.getElementById('i10_2020').textContent =
+        data.i10_index_recent ?? '--';
+
+    document.getElementById('lastUpdated').textContent =
+        "Last updated: " + (data.last_updated || "--");
+
+    // ---- Render citation chart ----
+    const ctx = document
+        .getElementById('citationsChart')
+        .getContext('2d');
+
     new Chart(ctx, {
         type: 'bar',
+
         data: {
             labels: chartYears,
             datasets: [{
@@ -150,22 +194,56 @@ async function renderScholarChart() {
                 borderSkipped: false
             }]
         },
+
         options: {
             responsive: true,
-            animation: { duration: 1600, easing: 'easeOutQuart' },
-            plugins: { legend: { display: false } },
+
+            animation: {
+                duration: 1600,
+                easing: 'easeOutQuart'
+            },
+
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+
             scales: {
                 x: {
-                    grid: { display: false },
-                    ticks: { font: { family: "Lato", size: 15, weight: 300 }, color: "#444" },
+                    grid: {
+                        display: false
+                    },
+
+                    ticks: {
+                        font: {
+                            family: "Lato",
+                            size: 15,
+                            weight: 300
+                        },
+                        color: "#444"
+                    },
+
                     barPercentage: 0.3,
                     categoryPercentage: 0.5
                 },
+
                 y: {
                     beginAtZero: true,
                     position: 'right',
-                    ticks: { font: { family: "Lato", size: 15, weight: 300 }, color: "#444" },
-                    grid: { color: '#e0e0e0' }
+
+                    ticks: {
+                        font: {
+                            family: "Lato",
+                            size: 15,
+                            weight: 300
+                        },
+                        color: "#444"
+                    },
+
+                    grid: {
+                        color: '#e0e0e0'
+                    }
                 }
             }
         }
