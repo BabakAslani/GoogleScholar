@@ -8,7 +8,7 @@ on:
 
 jobs:
   update:
-    runs-on: [self-hosted, Windows, X64]
+    runs-on: windows-latest
 
     permissions:
       contents: write
