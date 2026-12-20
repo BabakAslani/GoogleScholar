@@ -1,47 +1,67 @@
+
 name: Update Scholar Stats
 
 on:
   schedule:
-    - cron: '0 0 * * 0'   # every Sunday at midnight UTC
+    - cron: '0 0 * * 0'  # Every Sunday at midnight UTC
   workflow_dispatch:
 
 jobs:
   update:
-    runs-on: self-hosted
+    runs-on: [self-hosted, Windows, X64]
 
     permissions:
       contents: write
 
+    defaults:
+      run:
+        shell: powershell
+
     steps:
-      # 1️⃣ Checkout repository
+      # 1. Checkout repository
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           ref: main
 
-      # 2️⃣ Create virtual environment & install dependencies
-      - name: Setup Python venv & install scholarly
-        run: |
-          python3 -m venv venv
-          source venv/bin/activate
-          python -m pip install --upgrade pip
-          pip install scholarly bibtexparser==1.4.3
+      # 2. Setup Python
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
-      # 3️⃣ Run the Scholar update script
+      # 3. Create virtual environment and install dependencies
+      - name: Setup Python venv and install dependencies
+        run: |
+          python -m venv venv
+
+          .\venv\Scripts\python.exe -m pip install --upgrade pip
+
+          .\venv\Scripts\python.exe -m pip install scholarly==1.7.11 bibtexparser==1.4.3
+
+          Write-Host "----- Python version -----"
+          .\venv\Scripts\python.exe --version
+
+          Write-Host "----- Installed dependencies -----"
+          .\venv\Scripts\python.exe -m pip show scholarly bibtexparser
+
+      # 4. Run the Scholar update script
       - name: Run Scholar update
-        shell: bash
         run: |
-          set -o pipefail
-          source venv/bin/activate
-          python update_scholar_stats.py 2>&1 | tee update_script.log
+          .\venv\Scripts\python.exe update_scholar_stats.py 2>&1 |
+            Tee-Object -FilePath update_script.log
 
-          echo "----- JSON after update -----"
-          cat scholar_stats.json
+          if ($LASTEXITCODE -ne 0) {
+              throw "Google Scholar update failed."
+          }
 
-      # 4️⃣ Commit & push updated JSON
-      - name: Commit & Push updated JSON
+          Write-Host "----- JSON after update -----"
+          Get-Content scholar_stats.json
+
+      # 5. Commit and push updated JSON
+      - name: Commit and Push updated JSON
         run: |
-          echo "----- Git status before commit -----"
+          Write-Host "----- Git status before commit -----"
           git status
 
           git config user.name "github-actions"
@@ -49,12 +69,27 @@ jobs:
 
           git add scholar_stats.json
 
-          echo "----- Staged changes -----"
+          Write-Host "----- Staged changes -----"
           git diff --cached -- scholar_stats.json
 
-          if git diff --cached --quiet; then
-            echo "No changes detected in scholar_stats.json."
-          else
-            git commit -m "Update Scholar stats [skip ci]"
-            git push origin HEAD:main
-          fi
+          git diff --cached --quiet
+
+          if ($LASTEXITCODE -eq 0) {
+              Write-Host "No changes detected in scholar_stats.json."
+          }
+          elseif ($LASTEXITCODE -eq 1) {
+              git commit -m "Update Scholar stats [skip ci]"
+
+              if ($LASTEXITCODE -ne 0) {
+                  throw "Git commit failed."
+              }
+
+              git push origin HEAD:main
+
+              if ($LASTEXITCODE -ne 0) {
+                  throw "Git push failed."
+              }
+          }
+          else {
+              throw "Git diff failed."
+          }

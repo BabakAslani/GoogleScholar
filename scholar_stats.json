@@ -1,21 +1,19 @@
 {
-    "total_citations": 400,
+    "total_citations": 416,
     "h_index": 10,
     "i10_index": 10,
     "citations_per_year": {
-        "2018": 1,
-        "2019": 1,
         "2020": 8,
         "2021": 20,
         "2022": 44,
         "2023": 63,
-        "2024": 68,
-        "2025": 84,
-        "2026": 108
+        "2024": 69,
+        "2025": 80,
+        "2026": 123
     },
     "h_index_recent": 10,
     "i10_index_recent": 10,
     "recent_start_year": 2021,
     "current_year": 2026,
-    "last_updated": "2026-10-25 03:57 UTC"
+    "last_updated": "2026-12-20 05:09 UTC"
 }

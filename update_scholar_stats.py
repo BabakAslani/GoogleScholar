@@ -1,46 +1,69 @@
+
 from scholarly import scholarly
 import json
 from datetime import datetime, timezone
+from pathlib import Path
 
 author_id = "s60m-LwAAAAJ"
 
-# Fetch profile
+# ------------------------------------------------------------
+# Fetch Google Scholar profile
+# ------------------------------------------------------------
+print("Fetching Google Scholar profile...")
+
 author = scholarly.search_author_id(author_id)
-author = scholarly.fill(author)
 
-# Overall stats
-total_citations = author['citedby']
-h_index = author['hindex']
-i10_index = author.get('i10index', 0)
-cites_per_year = author.get('cites_per_year', {})
+author = scholarly.fill(
+    author,
+    sections=["basics", "indices", "counts"]
+)
 
-# --- Automatic recent window (last 5 years including current) ---
+# ------------------------------------------------------------
+# Validate retrieved statistics
+# ------------------------------------------------------------
+required_keys = [
+    "citedby",
+    "hindex",
+    "i10index",
+    "cites_per_year",
+    "hindex5y",
+    "i10index5y"
+]
+
+missing_keys = [
+    key for key in required_keys
+    if author.get(key) is None
+]
+
+if missing_keys:
+    raise RuntimeError(
+        f"Missing Google Scholar statistics: {missing_keys}"
+    )
+
+# ------------------------------------------------------------
+# Overall statistics
+# ------------------------------------------------------------
+total_citations = author["citedby"]
+h_index = author["hindex"]
+i10_index = author["i10index"]
+cites_per_year = author["cites_per_year"]
+
+# ------------------------------------------------------------
+# Automatic recent window
+# 2026 -> 2021, 2027 -> 2022, 2028 -> 2023, ...
+# ------------------------------------------------------------
 current_year = datetime.now().year
-recent_start_year = current_year - 5  # 2026 → 2021, 2027 → 2022, 2028 → 2023, ...
+recent_start_year = current_year - 5
 
-# Collect recent citations per paper
-papers = author.get('publications', [])
-citations_recent = []
+# ------------------------------------------------------------
+# Recent statistics directly from Google Scholar
+# ------------------------------------------------------------
+h_index_recent = author["hindex5y"]
+i10_index_recent = author["i10index5y"]
 
-for p in papers:
-    pf = scholarly.fill(p)
-    cpy = pf.get('cites_per_year', {})
-    c_recent = sum(count for year, count in cpy.items() if int(year) >= recent_start_year)
-    citations_recent.append(c_recent)
-
-# Compute recent h-index
-sorted_cites = sorted(citations_recent, reverse=True)
-h_index_recent = 0
-for i, c in enumerate(sorted_cites):
-    if c >= i + 1:
-        h_index_recent = i + 1
-    else:
-        break
-
-# Compute recent i10-index
-i10_index_recent = sum(1 for c in citations_recent if c >= 10)
-
-# Build JSON stats
+# ------------------------------------------------------------
+# Build JSON statistics
+# ------------------------------------------------------------
 stats = {
     "total_citations": total_citations,
     "h_index": h_index,
@@ -50,11 +73,44 @@ stats = {
     "i10_index_recent": i10_index_recent,
     "recent_start_year": recent_start_year,
     "current_year": current_year,
-    "last_updated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    "last_updated": datetime.now(timezone.utc).strftime(
+        "%Y-%m-%d %H:%M UTC"
+    )
 }
 
-# Save to JSON
-with open("scholar_stats.json", "w") as f:
+# ------------------------------------------------------------
+# Save JSON safely
+# ------------------------------------------------------------
+output_path = Path(__file__).resolve().parent / "scholar_stats.json"
+temp_path = output_path.with_suffix(".tmp")
+
+with open(temp_path, "w", encoding="utf-8") as f:
     json.dump(stats, f, indent=4)
 
-print("Updated scholar_stats.json successfully.")
+# Replace existing JSON only after successful writing
+temp_path.replace(output_path)
+
+# ------------------------------------------------------------
+# Display updated statistics
+# ------------------------------------------------------------
+print("\nGoogle Scholar Statistics")
+print("=" * 45)
+
+print(f"Total citations:       {total_citations}")
+print(f"H-index:               {h_index}")
+print(f"i10-index:             {i10_index}")
+
+print(f"\nRecent statistics (since {recent_start_year})")
+print("-" * 45)
+
+print(f"Recent citations:      {author.get('citedby5y', 'N/A')}")
+print(f"Recent H-index:        {h_index_recent}")
+print(f"Recent i10-index:      {i10_index_recent}")
+
+print("\nCitations per year:")
+for year, count in sorted(cites_per_year.items()):
+    print(f"  {year}: {count}")
+
+print("=" * 45)
+print(f"Last updated: {stats['last_updated']}")
+print("\nUpdated scholar_stats.json successfully.")
