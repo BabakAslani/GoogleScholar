@@ -69,6 +69,7 @@ stats = {
     "h_index": h_index,
     "i10_index": i10_index,
     "citations_per_year": cites_per_year,
+    "citations_recent": author["citedby5y"],
     "h_index_recent": h_index_recent,
     "i10_index_recent": i10_index_recent,
     "recent_start_year": recent_start_year,
