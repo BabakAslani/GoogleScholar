@@ -15,7 +15,7 @@ jobs:
 
     defaults:
       run:
-        shell: powershell
+        shell:  pwsh
 
     steps:
       # 1. Checkout repository
@@ -48,8 +48,7 @@ jobs:
       # 4. Run the Scholar update script
       - name: Run Scholar update
         run: |
-          .\venv\Scripts\python.exe update_scholar_stats.py 2>&1 |
-            Tee-Object -FilePath update_script.log
+          .\venv\Scripts\python.exe -u update_scholar_stats.py
 
           if ($LASTEXITCODE -ne 0) {
               throw "Google Scholar update failed."
